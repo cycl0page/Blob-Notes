@@ -1,0 +1,103 @@
+/* Optional: to ship Iosevka Charon with the project, add the font file to fonts/ and uncomment this
+@font-face {
+  font-family: "Iosevka Charon File";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/IosevkaCharon-Regular.woff2") format("woff2");
+}
+*/
+
+:root {
+  --bg: #1e0a4d;                      /* page background (overridden live by the bg colour wheel, see CONFIG.BG_*) */
+  --dot: rgba(255,255,255,.06);       /* background dot grid colour (set to transparent to remove) */
+  --ink: #ffffff;                     /* main text colour */
+  --ink-soft: rgba(255,255,255,.72);  /* date, hint, labels */
+  --track: #0a0224;                   /* empty part of the depth bar */
+  --fill: #ffffff;                    /* filled part of the depth bar */
+  --btn: rgba(255,255,255,.12);       /* settings button background */
+  --font-title: "Iosevka Charon", "Iosevka Charon File", "Iosevka", "Arial Narrow", sans-serif;   /* heading */
+  --font-mono: "Intel One Mono", ui-monospace, Consolas, monospace;                               /* interface text */
+  --font-label: "Figtree", system-ui, sans-serif;                                                  /* text inside blobs, settings panel, cluster labels */
+  --edge: 30px;                       /* distance of title/hint/depth bar from the window edges */
+  --title-size: 28px;
+}
+
+/* Page and HUD */
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); background: var(--bg);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 26px 26px;
+  font-family: var(--font-mono); }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: crosshair; z-index: 0; }
+svg#layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Visually hidden, but read aloud by screen readers */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* TOP-LEFT COLUMN: title, date and colour wheel sit in one column, so they can never overlap each other.
+   max-width keeps it clear of the settings button. */
+#hudTL { position: fixed; z-index: 5; top: 20px; left: var(--edge); max-width: calc(100vw - var(--edge) - 70px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+#title { margin: 0; min-width: min(160px, 100%); font: 400 var(--title-size)/1.1 var(--font-title); letter-spacing: .04em;
+  text-transform: uppercase; overflow-wrap: anywhere; outline: none; cursor: text; pointer-events: auto; }
+#title:empty::before { content: attr(data-placeholder); opacity: .4; }
+#date { font-size: 14px; color: var(--ink-soft); }
+
+/* Background colour wheel: a hue ring. Drag on the ring. */
+#bgPicker { margin-top: 10px; width: 140px; height: 108px; border-radius: 20px; pointer-events: auto;
+  background: rgba(255,255,255,.08); display: grid; place-items: center; }
+#bgWheel { position: relative; width: 92px; height: 92px; }
+#bgRing { position: absolute; inset: 0; border-radius: 50%; cursor: pointer; touch-action: none;
+  background: conic-gradient(from 180deg, hsl(0 90% 50%), hsl(60 90% 50%), hsl(120 90% 45%), hsl(180 90% 45%), hsl(240 90% 55%), hsl(300 90% 50%), hsl(360 90% 50%));
+  -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px); mask: radial-gradient(circle, transparent 31px, #000 32px); }
+#bgThumb { position: absolute; width: 14px; height: 14px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none;
+  background: #e9ebff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+#bgLabel { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.15;
+  color: var(--ink-soft); pointer-events: none; }
+@media (max-height: 360px) { #bgPicker { display: none; } }
+
+/* BOTTOM ROW: hint on the left, depth bar on the right. When the window is too narrow for both on one line,
+   the bar moves ABOVE the hint (wrap-reverse) instead of overlapping it. */
+#hudBottom { position: fixed; z-index: 5; left: var(--edge); right: var(--edge); bottom: 22px; display: flex;
+  flex-wrap: wrap-reverse; align-items: flex-end; gap: 14px 24px; pointer-events: none; }
+#hint { flex: 1 1 280px; font-size: 11px; line-height: 1.5; color: var(--ink-soft); }
+#depth { flex: 0 1 395px; margin-left: auto; max-width: 100%; }
+#depthLabel { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
+#depthTrack { height: 7px; background: var(--track); }
+#depthFill { height: 100%; width: 0; background: var(--fill); transition: width .4s ease; }
+
+@media (prefers-reduced-motion: reduce) { #depthFill { transition: none; } }
+
+/* Small windows: tighter margins and a smaller title */
+@media (max-width: 520px) { :root { --edge: 16px; --title-size: 22px; } }
+
+#title:focus-visible, #settingsBtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#bgRing:focus-visible { outline: none; }
+#bgWheel:focus-within { outline: 2px solid #fff; outline-offset: 3px; border-radius: 50%; }
+
+/* Settings button (top-right) */
+#settingsBtn { position: fixed; z-index: 6; top: 14px; right: 14px; width: 38px; height: 34px; border: 0; border-radius: 10px;
+  background: var(--btn); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+#settingsBtn:hover { background: rgba(255,255,255,.2); }
+
+/* Settings panel: plain rows of name, value and a thin slider with a round handle */
+#panel { position: fixed; z-index: 6; top: 56px; right: 14px; width: min(220px, calc(100vw - 28px)); max-height: calc(100vh - 72px);
+  overflow: auto; box-sizing: border-box; padding: 4px 16px 16px; font: 13px var(--font-label);
+  background: rgba(12,2,34,.8); backdrop-filter: blur(10px); border-radius: 14px; }
+#panel[hidden] { display: none; }
+#panel h4 { margin: 16px 0 0; font: 500 12px var(--font-label); color: var(--ink-soft); opacity: .6; }
+#panel .row { display: flex; justify-content: space-between; margin-top: 10px; }
+#panel .row b { font-weight: 400; color: var(--ink-soft); }
+#panel input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px; margin: 2px 0 0;
+  background: transparent; cursor: pointer; }
+#panel input[type=range]::-webkit-slider-runnable-track { height: 2px; background: rgba(255,255,255,.28); border-radius: 1px; }
+#panel input[type=range]::-moz-range-track { height: 2px; background: rgba(255,255,255,.28); border-radius: 1px; }
+#panel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px;
+  border: 0; border-radius: 50%; background: #fff; }
+#panel input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }
+#panel input[type=range]:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 2px; }
+
+/* Text inside blobs (sits above the blurred layer so it stays sharp) */
+.note { position: absolute; left: 0; top: 0; z-index: 1; text-align: center; font: 600 14px/1.25 var(--font-label);
+  max-height: 100px; overflow: hidden; word-wrap: break-word; outline: none; pointer-events: none;
+  text-shadow: 0 1px 6px rgba(0,0,0,.35); will-change: transform; }
+.note.editing { pointer-events: auto; cursor: text; }
+.note.editing:empty::before { content: "Type a label…"; opacity: .55; }

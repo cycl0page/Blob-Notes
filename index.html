@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="BlobNotes: click to add notes that merge into organic blobs when they get close." />
+  <title>BlobNotes</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c6 0 13 4 13 12s-5 14-13 14S3 24 3 16 10 3 16 3z' fill='%238b45ef'/%3E%3C/svg%3E" />
+
+  <!-- Fonts from Google Fonts (Intel One Mono for the interface, Figtree for blob text).
+       The heading font, Iosevka Charon, is used if installed or placed in fonts/ (see fonts/README.md). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Intel+One+Mono:wght@400;500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Drawing surface: blobs are SVG shapes, the goo filter makes close ones merge -->
+  <div id="stage">
+    <svg id="layer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <filter id="goo" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+          <feGaussianBlur id="gooBlur" in="SourceGraphic" stdDeviation="14" />
+          <feColorMatrix id="gooMatrix" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
+        </filter>
+      </defs>
+      <g id="blobs" filter="url(#goo)"></g>
+      <g id="debug"></g>
+    </svg>
+  </div>
+
+  <!-- Messages for screen readers -->
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+
+  <!-- Top left: title, date, background colour wheel -->
+  <div id="hudTL">
+    <h1 id="title" contenteditable="true" spellcheck="false" aria-label="Session title (click to rename)" data-placeholder="Untitled session"></h1>
+    <div id="date"></div>
+    <div id="bgPicker">
+      <div id="bgWheel">
+        <div id="bgRing" role="slider" tabindex="0" aria-label="Background hue (arrow keys change it)" aria-valuemin="0" aria-valuemax="360"></div>
+        <div id="bgThumb"></div>
+        <div id="bgLabel">bg<br>colour</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top right: settings -->
+  <button id="settingsBtn" aria-label="Settings" aria-expanded="false" aria-controls="panel" title="Settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+    </svg>
+  </button>
+  <div id="panel" role="group" aria-label="Settings" hidden></div>
+
+  <!-- Bottom: hint and depth bar -->
+  <div id="hudBottom">
+    <div id="hint">Click to add | Esc to undo | Drag to move | Type to label | Hold a blob + 1-9 for text size | Right-click and hold + 1-9 for colour | Hold + Esc to delete</div>
+    <div id="depth" role="progressbar" aria-label="Depth level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="depthLabel">Depth level: 0%</div>
+      <div id="depthTrack"><div id="depthFill"></div></div>
+    </div>
+  </div>
+
+  <noscript>BlobNotes needs JavaScript to run.</noscript>
+
+  <!-- Plain scripts, loaded in this order (they share variables, so no build step is needed) -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/blobs.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/depth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+
+  <script>
+    // If css/ or js/ did not load (e.g. only index.html was copied, or it was opened from inside a zip), say so
+    if (typeof CONFIG === "undefined" || getComputedStyle(document.getElementById("stage")).position !== "fixed") {
+      document.body.innerHTML = '<p style="font:16px/1.5 system-ui;max-width:32em;margin:15vh auto;padding:0 20px">' +
+        'BlobNotes could not load its <b>css</b> and <b>js</b> folders. Keep <code>index.html</code> together with those folders ' +
+        '(extract the zip first), or open the hosted version linked in the README.</p>';
+    }
+  </script>
+</body>
+</html>
